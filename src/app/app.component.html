@@ -1,0 +1,127 @@
+<div class="chat-shell">
+  <aside class="brand-panel">
+    <p class="eyebrow">Agentic Pipeline UI</p>
+    <h1>Analytics Chat</h1>
+    <p class="subtitle">
+      Ask natural-language questions and get SQL-backed answers, key insights,
+      chart previews, and follow-up suggestions.
+    </p>
+
+    <div class="status-card">
+      <span class="status-dot"></span>
+      <span
+        >Connected endpoint:
+        <strong>http://localhost:8000/api/query</strong></span
+      >
+    </div>
+  </aside>
+
+  <main class="chat-panel">
+    <header class="chat-header">
+      <h2>Conversation</h2>
+      <p>ChatGPT-style Q&amp;A with your sales database agent</p>
+    </header>
+
+    <section #messagesContainer class="messages">
+      @for (message of messages; track $index) {
+        <article
+          class="message"
+          [class.user]="message.role === 'user'"
+          [class.system]="message.role === 'system'"
+        >
+          <div class="bubble">
+            <p class="message-text">{{ message.text }}</p>
+
+            @if (message.response && message.response.error) {
+              <p class="error-line">{{ message.response.error }}</p>
+            }
+
+            @if (message.response && !message.response.error) {
+              @if (message.response.answer) {
+                <div class="detail-block">
+                  <h3>Answer</h3>
+                  <p>{{ message.response.answer }}</p>
+                </div>
+              }
+
+              @if (message.response.key_insights.length > 0) {
+                <div class="detail-block">
+                  <h3>Key Insights</h3>
+                  <ul>
+                    @for (item of message.response.key_insights; track item) {
+                      <li>{{ item }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (message.response.sql_query) {
+                <div class="detail-block">
+                  <h3>Generated SQL</h3>
+                  <pre>{{ message.response.sql_query }}</pre>
+                </div>
+              }
+
+              @if (resolveChartUrl(message.response.chart_url); as chartSrc) {
+                <div class="detail-block chart-wrap">
+                  <h3>Chart</h3>
+                  <img [src]="chartSrc" alt="Generated chart" loading="lazy" />
+                </div>
+              }
+
+              <div class="meta-row">
+                <span>Intent: {{ message.response.intent }}</span>
+                <span>Latency: {{ message.response.elapsed_seconds }}s</span>
+              </div>
+
+              @if (message.response.follow_up_questions.length > 0) {
+                <div class="followups">
+                  @for (
+                    question of message.response.follow_up_questions;
+                    track question
+                  ) {
+                    <button type="button" (click)="sendPrompt(question)">
+                      {{ question }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </article>
+      }
+
+      @if (isLoading) {
+        <article class="message assistant loading">
+          <div class="bubble">
+            <span class="typing"><i></i><i></i><i></i></span>
+            <p>Thinking...</p>
+          </div>
+        </article>
+      }
+    </section>
+
+    <footer class="composer">
+      @if (errorMessage) {
+        <p class="banner-error">{{ errorMessage }}</p>
+      }
+
+      <div class="composer-row">
+        <textarea
+          [(ngModel)]="prompt"
+          placeholder="Ask: Top 5 products by revenue?"
+          rows="2"
+          (keydown.enter)="$event.preventDefault(); sendPrompt()"
+        ></textarea>
+
+        <button
+          type="button"
+          (click)="sendPrompt()"
+          [disabled]="isLoading || !prompt.trim()"
+        >
+          {{ isLoading ? "Sending..." : "Send" }}
+        </button>
+      </div>
+    </footer>
+  </main>
+</div>
